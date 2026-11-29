@@ -22,13 +22,25 @@ interface OAuth {
     include_granted_scopes: boolean;
     callback: (response: TokenResponse) => void;
     error_callback: () => void;
-  }): { requestAccessToken(options: { prompt: string }): void };
+  }): { requestAccessToken(options: { prompt: string; hint?: string }): void };
 }
 let oauth: OAuth;
 let clientId = '';
 let token = '';
 let expires = 0;
 let ready: Promise<void> | undefined;
+
+// Das Token überlebt ein Neuladen der Seite (nur in dieser Browser-Sitzung, nie dauerhaft).
+const TOKEN_KEY = 'mehrarbeit-drive-token';
+try {
+  const saved = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null');
+  if (saved?.token && saved.expires > Date.now()) ({ token, expires } = saved);
+} catch {
+  /* ohne gespeichertes Token neu verbinden */
+}
+
+/** Gibt es ein noch gültiges Zugriffstoken? */
+export const driveValid = () => !!token && Date.now() < expires;
 
 export function prepareDrive() {
   return (ready ??= (async () => {
@@ -72,7 +84,8 @@ export function prepareDrive() {
 }
 
 // Direkt vom Klick aufrufen, damit Browser das Anmeldefenster zulassen.
-export function connectDrive(): Promise<void> {
+/** Mit `hint` (E-Mail des bekannten Kontos) fragt Google nicht erneut nach dem Konto und meldet meist ohne Eingabe an. */
+export function connectDrive(hint?: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const client = oauth.initTokenClient({
       client_id: clientId,
@@ -89,18 +102,52 @@ export function connectDrive(): Promise<void> {
         }
         token = response.access_token;
         expires = Date.now() + Number(response.expires_in) * 1000 - 30000;
+        try {
+          sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token, expires }));
+        } catch {
+          /* Token bleibt im Arbeitsspeicher */
+        }
+        user = undefined;
         resolve();
       },
       error_callback: () =>
         reject(new Error('Anmeldung abgebrochen oder Anmeldefenster blockiert.'))
     });
-    client.requestAccessToken({ prompt: 'select_account' });
+    client.requestAccessToken(hint ? { prompt: '', hint } : { prompt: 'select_account' });
   });
 }
 
 export function disconnectDrive() {
   token = '';
   expires = 0;
+  user = undefined;
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* nichts zu entfernen */
+  }
+}
+
+export interface DriveUser {
+  name: string;
+  email: string;
+  photo: string;
+}
+let user: DriveUser | undefined;
+
+/** Angemeldetes Konto (reicht mit dem Zugriffsumfang drive.file) */
+export async function driveUser(): Promise<DriveUser> {
+  if (user) return user;
+  const r = await (
+    await request(
+      'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)'
+    )
+  ).json();
+  return (user = {
+    name: r.user?.displayName ?? '',
+    email: r.user?.emailAddress ?? '',
+    photo: r.user?.photoLink ?? ''
+  });
 }
 
 async function request(url: string, init: RequestInit = {}) {

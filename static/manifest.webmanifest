@@ -1,0 +1,16 @@
+{
+  "name": "Mehrarbeit NRW",
+  "short_name": "Mehrarbeit NRW",
+  "description": "Erfassung von Mehrarbeit für Lehrkräfte in NRW und Ausfüllen der LBV-Änderungsmitteilung",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2e86b8",
+  "lang": "de",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

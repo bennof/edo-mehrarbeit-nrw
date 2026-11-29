@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "lint": "prettier --check .",
     "licenses": "node scripts/third-party-licenses.mjs",
+    "licenses:md": "node scripts/third-party-licenses.mjs --md",
     "clean": "node scripts/clean.mjs",
     "clean:all": "node scripts/clean.mjs --all",
     "commit-version": "node scripts/commit-version.mjs",

@@ -17,6 +17,8 @@
   import SettingsDialog from '$lib/SettingsDialog.svelte';
   import { loadTemplate } from '$lib/template.svelte';
   import { onMount } from 'svelte';
+  import { copyright } from '$lib/info';
+  import { google, logout, resume } from '$lib/google.svelte';
   import type { Declaration } from '$lib/types';
 
   let { children } = $props();
@@ -25,11 +27,37 @@
   let open = $state(true);
   let mobileOpen = $state(false);
   let settingsOpen = $state(false);
+  let accountMenu = $state(false);
+
+  const initials = $derived(
+    (google.user?.name || google.user?.email || '?').trim().slice(0, 1).toUpperCase()
+  );
+
+  // Neue App-Version: der neue Service Worker übernimmt sofort (controllerchange) – dann zum Neuladen auffordern
+  let update = $state(false);
+  function watchUpdates() {
+    if (!('serviceWorker' in navigator)) return;
+    if (navigator.serviceWorker.controller)
+      // erster Besuch: keine Meldung
+      navigator.serviceWorker.addEventListener('controllerchange', () => (update = true));
+    const check = () =>
+      navigator.serviceWorker
+        .getRegistration()
+        .then((r) => r?.update())
+        .catch(() => {});
+    document.addEventListener(
+      'visibilitychange',
+      () => document.visibilityState === 'visible' && void check()
+    );
+    setInterval(check, 30 * 60_000);
+  }
 
   // Formularvorlage schon im Hintergrund laden, damit die Vorschau später sofort bereitsteht.
   // Fehler zeigt die Vorschau bzw. „Prüfen“ in den Einstellungen.
   onMount(() => {
     loadTemplate().catch(() => {});
+    resume();
+    watchUpdates();
   });
 
   // Nach dem Start: Hash mit den Link-Daten (vom Store übernommen) aus der Adresse entfernen
@@ -128,7 +156,40 @@
       {/each}
     </nav>
     <div class="sidebar-bottom">
+      {#if google.connected}
+        <div class="google-account">
+          <button
+            class="account"
+            aria-haspopup="menu"
+            aria-expanded={accountMenu}
+            onclick={() => (accountMenu = !accountMenu)}
+          >
+            {#if google.user?.photo}
+              <img class="avatar" src={google.user.photo} alt="" referrerpolicy="no-referrer" />
+            {:else}
+              <span class="avatar">{initials}</span>
+            {/if}
+            <span class="name">{google.user?.name || google.user?.email || 'Google-Konto'}</span>
+          </button>
+          {#if accountMenu}
+            <div class="menu" role="menu">
+              {#if google.user?.email}<small class="muted">{google.user.email}</small>{/if}
+              <button role="menuitem" onclick={() => ((accountMenu = false), logout())}
+                >Abmelden</button
+              >
+            </div>
+          {/if}
+        </div>
+      {/if}
       <button class="account" onclick={() => (settingsOpen = true)}>⚙ Einstellungen</button>
+      <nav class="legal" aria-label="Rechtliches">
+        {#if __LEGAL_PAGES__}
+          <a href={asset('/privacy.html')} target="_blank" rel="noopener">Datenschutz</a>
+          <a href={asset('/terms.html')} target="_blank" rel="noopener">Nutzungsbedingungen</a>
+        {/if}
+        <a href={asset('/THIRD-PARTY-LICENSES.txt')} target="_blank" rel="noopener">Lizenzen</a>
+        <span>{copyright}</span>
+      </nav>
     </div>
   </aside>
 
@@ -144,6 +205,12 @@
         ><img class="logo" src={asset('/logo.png')} alt="" width="28" height="28" />Mehrarbeit NRW</a
       >
     </header>
+    {#if update}
+      <div class="update" role="status">
+        <span>Neue Version verfügbar.</span>
+        <button class="secondary" onclick={() => location.reload()}>Neu laden</button>
+      </div>
+    {/if}
     {@render children()}
   </main>
 </div>

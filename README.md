@@ -29,7 +29,8 @@ npm run dev      # http://localhost:5173 (Port per DEV_PORT in .env änderbar)
 npm run check    # TypeScript-/Svelte-Prüfung
 npm run lint     # Formatierung prüfen
 npm run format   # Prettier
-npm run licenses # Lizenzen aller Abhängigkeiten → static/THIRD-PARTY-LICENSES.txt (läuft vor dev/build automatisch)
+npm run licenses:md # Lizenzen aller Abhängigkeiten → THIRD-PARTY-LICENSES.md (eingecheckt, bei neuen Abhängigkeiten aktualisieren)
+npm run licenses # Lizenzen aller Abhängigkeiten → static/THIRD-PARTY-LICENSES.txt (läuft vor dev/build automatisch); die App verlinkt die Datei in der Sidebar und im Info-Tab
 npm run clean     # erzeugte Dateien löschen (build/, .svelte-kit/, Lizenzdateien, Archive)
 npm run clean:all # zusätzlich node_modules (danach npm ci)
 npm run build    # Ausgabe in build/ – läuft unter jedem Pfad, kein Server-Fallback nötig
@@ -221,6 +222,15 @@ den manuellen Start auf dem Default-Branch vorhanden sein.
 
 [MIT](LICENSE). Das LBV-Formular unterliegt nicht dieser Lizenz und wird nicht mitverteilt.
 
+## Installierbare App (Offline)
+
+`src/service-worker.ts` cacht die App-Dateien beim ersten Besuch, `static/manifest.webmanifest`
+macht sie installierbar („Zur Startseite hinzufügen“). Danach startet die App auch ohne Netz.
+App-Dateien kommen aus dem Cache, Startseite, Formularvorlage und Rechtliches zuerst aus dem
+Netz (Cache als Rückfall); `config.json` und `info.json` werden nie vorab gecacht. Fremde Server
+(Google) laufen nie über den Cache. Neue Versionen meldet die App mit „Neu laden“. Der Service
+Worker gilt nur im Build, nicht im Dev-Server.
+
 ## Google Drive als Online-Speicher
 
 Unter **Einstellungen → Online-Speicher: Google Drive** zuerst die Anmeldung laden und
@@ -252,9 +262,12 @@ Im zugehörigen Google-Cloud-Projekt:
 3. Im Testmodus die verwendeten Google-Konten als Testnutzer freischalten.
 
 Die App fordert ausschließlich `drive.file` an und erkennt ihre Ordner und Sicherungen über
-App-Metadaten. Zugriffstoken bleiben nur im Arbeitsspeicher. Nach Neuladen oder Ablauf ist
-eine erneute Anmeldung nötig. „Trennen“ beendet die lokale Verbindung; Dateien bleiben in
-Drive. Eine erteilte Freigabe kann zusätzlich im Google-Konto widerrufen werden.
+App-Metadaten. Das Zugriffstoken liegt nur im `sessionStorage` (Browser-Sitzung): ein
+Neuladen übersteht es, nach Ablauf oder Schließen des Tabs ist eine erneute Anmeldung nötig.
+Das angemeldete Konto (Name, Foto) steht in der Sidebar über den Einstellungen; die E-Mail
+des zuletzt verbundenen Kontos merkt sich die App lokal, damit „Verbinden“ ohne erneute
+Kontoauswahl klappt. „Trennen“ bzw. „Abmelden“ beendet die lokale Verbindung; Dateien
+bleiben in Drive. Eine erteilte Freigabe kann zusätzlich im Google-Konto widerrufen werden.
 
 Technische Grundlage: [Google Identity Services Token-Modell](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
 und [Drive-Ordner](https://developers.google.com/workspace/drive/api/guides/folder).

@@ -28,3 +28,5 @@ export async function loadInfo(): Promise<Info[]> {
     return [];
   }
 }
+
+export const copyright = `© ${new Date().getFullYear()} Benjamin Benno Falkner`;

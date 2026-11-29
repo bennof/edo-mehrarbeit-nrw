@@ -115,6 +115,11 @@
         werden keine Cookies zu Tracking- oder Werbezwecken gesetzt.
       </p>
 
+      <p>
+        Für die Nutzung ohne Netz und die Installation legt ein Service Worker die Dateien der App
+        im Cache deines Browsers ab. Dort liegen keine deiner Eingaben.
+      </p>
+
       <h2>4. Server-Logfiles beim Hosting</h2>
       <p>
         Beim Aufruf der Seite verarbeitet der Hosting-Server technisch notwendige Verbindungsdaten
@@ -139,11 +144,15 @@
         Google an. Die App verwendet ausschließlich den Zugriffsumfang <code>drive.file</code>: Sie
         kann nur Dateien lesen und schreiben, die sie selbst angelegt hat. Deine Sicherung wird
         direkt von deinem Browser an Google Drive übertragen und liegt in deinem eigenen
-        Google-Konto. Die Betreiber dieser Anwendung erhalten weder die Daten noch Zugangsdaten. Es
-        gilt die Datenschutzerklärung von Google (Google Ireland Limited bzw. Google LLC).
-        Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO); sie kann jederzeit
-        durch Trennen der Verbindung in den Einstellungen und in deinem Google-Konto widerrufen
-        werden.
+        Google-Konto. Dabei ruft die App Name, E-Mail-Adresse und Profilfoto deines Kontos ab und
+        zeigt sie dir an. Das Zugriffstoken liegt nur für die Dauer der Browser-Sitzung im
+        <code>sessionStorage</code>; die E-Mail-Adresse des zuletzt verbundenen Kontos merkt sich
+        die App im <code>localStorage</code>, damit du dich ohne erneute Kontoauswahl verbinden
+        kannst. Beides wird beim Trennen gelöscht. Die Betreiber dieser Anwendung erhalten weder die
+        Daten noch Zugangsdaten. Es gilt die Datenschutzerklärung von Google (Google Ireland Limited
+        bzw. Google LLC). Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO); sie
+        kann jederzeit durch Trennen der Verbindung in den Einstellungen und in deinem Google-Konto
+        widerrufen werden.
       </p>
 
       <h2>7. Personenbezogene Daten in erzeugten PDFs</h2>

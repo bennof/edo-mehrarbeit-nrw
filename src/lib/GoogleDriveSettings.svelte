@@ -1,19 +1,10 @@
 <script lang="ts">
   import { data } from './store.svelte';
   import { importJson } from './backup';
-  import {
-    prepareDrive,
-    connectDrive,
-    disconnectDrive,
-    saveBackup,
-    listBackups,
-    loadBackup,
-    DRIVE_FOLDER,
-    type DriveFile
-  } from './googleDrive';
+  import { connect as googleConnect, google, logout, setup } from './google.svelte';
+  import { driveValid } from './googleDrive';
+  import { saveBackup, listBackups, loadBackup, DRIVE_FOLDER, type DriveFile } from './googleDrive';
 
-  let ready = $state(false);
-  let connected = $state(false);
   let busy = $state(false);
   let message = $state('');
   let error = $state('');
@@ -30,6 +21,7 @@
       error = e instanceof Error ? e.message : 'Google Drive ist nicht erreichbar.';
     } finally {
       busy = false;
+      google.connected = driveValid(); // Sitzung kann während der Aktion abgelaufen sein
     }
   }
   async function refresh() {
@@ -38,10 +30,9 @@
   }
   function connect() {
     // Token-Anfrage ohne vorheriges await unmittelbar aus der Benutzeraktion.
-    const pending = connectDrive();
+    const pending = googleConnect(true);
     void run(async () => {
       await pending;
-      connected = true;
       files = [];
       selected = '';
       await refresh();
@@ -74,15 +65,14 @@
     gesichert. Jede Sicherung ist eine eigene Datei. Speichern und Laden erfolgen auf Knopfdruck; es
     gibt keinen automatischen Abgleich.
   </p>
-  {#if !ready}
+  {#if !google.ready}
     <button
       type="button"
       class="secondary"
       disabled={busy}
       onclick={() =>
         run(async () => {
-          await prepareDrive();
-          ready = true;
+          await setup();
         })}
     >
       {busy ? 'Lade Google-Anmeldung …' : 'Google Drive einrichten'}
@@ -90,16 +80,15 @@
   {:else}
     <div class="backup">
       <button type="button" class="secondary" disabled={busy} onclick={connect}>
-        {connected ? 'Erneut verbinden / Konto wechseln' : 'Mit Google Drive verbinden'}
+        {google.connected ? 'Erneut verbinden / Konto wechseln' : 'Mit Google Drive verbinden'}
       </button>
-      {#if connected}
+      {#if google.connected}
         <button
           type="button"
           class="secondary"
           disabled={busy}
           onclick={() => {
-            disconnectDrive();
-            connected = false;
+            logout();
             files = [];
             selected = '';
             error = '';
@@ -109,7 +98,14 @@
       {/if}
     </div>
   {/if}
-  {#if connected}
+  {#if google.connected}
+    {#if google.user}
+      <p class="hint">
+        Verbunden als {google.user.name || google.user.email}{google.user.name && google.user.email
+          ? ` (${google.user.email})`
+          : ''}.
+      </p>
+    {/if}
     <div class="backup">
       <button type="button" class="secondary" disabled={busy} onclick={save}
         >In Google Drive sichern</button
@@ -137,7 +133,10 @@
         Keine Sicherungen geladen. Erstelle eine Sicherung oder aktualisiere die Liste.
       </p>
     {/if}
-    <p class="hint">Die Anmeldung gilt für diese Sitzung. Nach Ablauf bitte erneut verbinden.</p>
+    <p class="hint">
+      Die Anmeldung gilt für diese Browser-Sitzung und übersteht ein Neuladen. Nach Ablauf bitte
+      erneut verbinden.
+    </p>
   {/if}
   <div aria-live="polite">
     {#if busy}<p class="hint">Bitte warten …</p>{/if}
